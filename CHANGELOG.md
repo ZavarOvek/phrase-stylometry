@@ -19,6 +19,8 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - A corpus with a single (author, phrase type) group crashed in PCA, which needs
   at least two. The PCA plot is now skipped with a message and the rest of the
   run finishes.
+- With one author the final file list named two Jaccard files that had not been
+  written.
 
 ### Added
 - `EmptyCorpusError` (a `ValueError`): when `.txt` files exist but yield no

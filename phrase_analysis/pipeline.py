@@ -142,9 +142,8 @@ def run(config: AnalysisConfig) -> None:
         "similarity_heatmap.png",
         "frequency_distribution.png",
         "average_frequencies.png",
-        "jaccard_analysis.png",
         "frequency_statistics.xlsx",
-        "jaccard_statistics.xlsx",
+        *(["jaccard_analysis.png", "jaccard_statistics.xlsx"] if not jaccard_df.empty else []),
     ]:
         print(f"  - {name}")
 

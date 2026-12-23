@@ -99,6 +99,7 @@ def test_single_author_type_group_skips_pca_and_finishes(tmp_path, monkeypatch, 
     printed = capsys.readouterr().out
     assert "Графік PCA пропущено" in printed
     assert "- pca_analysis.png" not in printed
+    assert "- jaccard_analysis.png" not in printed
     assert not (out / "pca_analysis.png").exists()
     assert (out / "similarity_heatmap.png").exists()
 
