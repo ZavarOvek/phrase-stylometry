@@ -7,11 +7,10 @@
 
 # Phrase Stylometry — Syntactic Phrase Analysis of Authorial Style
 
-A tool for stylometric comparison of authors based on syntactic phrases: it
-takes several texts, extracts verbal, nominal, adverbial and predicative
-phrases (via `spaCy` dependency parsing), computes phrase frequencies and vocabulary
-uniqueness, builds `Word2Vec` vectors of phrases, projects them with `PCA`,
-and calculates cosine similarity and the Jaccard index between authors.
+Compares authors' styles by the phrases they use. It takes one text per author
+and produces tables and plots: phrase frequencies, unique phrases, similarity
+between authors. Phrases are extracted with `spaCy` dependency parsing,
+similarity is computed from `Word2Vec` vectors and the Jaccard index.
 
 ## Phrase types
 
@@ -22,10 +21,13 @@ and calculates cosine similarity and the Jaccard index between authors.
 | adverbial | adverb + the verb/adjective/adverb it modifies | `швидко читати` |
 | predicative | subject noun + verb predicate (`nsubj`) | `воїн читати` |
 
+Words are stored as lemmas, so «давня книга» ("ancient book") appears as
+`давній книга`.
+
 Subject + predicate has its own type because in Ukrainian grammar it is the
 grammatical basis of a clause, not a word combination; English-oriented phrase
 statistics usually count it with verb + object pairs. A verb–adverb link is
-counted as both verbal and adverbial, since it is both.
+counted under both types, verbal and adverbial.
 
 ## Installation
 
@@ -34,7 +36,7 @@ pip install -r requirements.txt
 python -m spacy download uk_core_news_lg
 ```
 
-`uk_core_news_lg` is a large model (~500 MB). For faster runs you can point
+`uk_core_news_lg` is a large model (~230 MB). For faster runs you can point
 to a smaller one with `--spacy-model uk_core_news_sm` (lower POS/dependency
 accuracy, but enough to verify the pipeline).
 
@@ -55,8 +57,8 @@ ASCII `'` before parsing, because that is the only form the Ukrainian
 lemmatizer's dictionary recognizes. Quotation marks around words are not touched.
 
 If no author yields a single phrase (empty files, or nothing survives
-extraction and filtering — wrong language, wrong spaCy model, too strict
-`--min-word-length`), the run stops with an error that lists every author and
+extraction and filtering because of a wrong language, a wrong spaCy model or a
+too strict `--min-word-length`), the run stops with an error that lists every author and
 the likely cause, and exits with code 1. If only some authors are empty, the
 run continues and prints a warning for each of them.
 
@@ -91,11 +93,14 @@ The `results/` directory will contain:
 - `phrases_by_type.xlsx` — phrase vocabularies by type (verbal/nominal/adverbial/predicative)
 - `uniqueness_analysis.png` — unique vs. shared phrases
 - `top{N}_*.png` — top-N phrases per author for each type
-- `pca_analysis.png` — 2D projection of Word2Vec phrase vectors
+- `pca_analysis.png` — 2D projection of Word2Vec phrase vectors (skipped when
+  the corpus has a single author/type group)
 - `similarity_heatmap.png` — cosine similarity between authors/types
 - `frequency_distribution.png` — phrase frequency distribution
 - `average_frequencies.png` — mean/median/max frequency
-- `jaccard_analysis.png`, `jaccard_statistics.xlsx` — Jaccard index for every author pair
+- `frequency_statistics.xlsx` — the same mean, median and max as a table
+- `jaccard_statistics.xlsx` — Jaccard index for every author pair,
+  `jaccard_analysis.png` — a plot of one pair (both need at least two authors)
 
 ## Code structure
 
@@ -107,8 +112,8 @@ phrase_analysis/
 ├── stats.py           # frequencies, uniqueness, Jaccard index
 ├── vectorization.py   # Word2Vec, vector aggregation, PCA
 ├── visualization.py   # all plots (matplotlib/seaborn)
-├── messages.py        # console narration in two styles (clean / gothic)
-└── pipeline.py        # ties everything together into a single run
+├── messages.py        # console messages in two styles (clean / gothic)
+└── pipeline.py        # runs all the stages
 main.py                # CLI (argparse)
 ```
 
@@ -116,25 +121,28 @@ main.py                # CLI (argparse)
 
 The original version of the script narrated its progress with comments like
 *"СЛОВА-ПРИМАРИ ЯКІ ТРЕБА ВИГНАТИ"* ("GHOST-WORDS THAT MUST BE BANISHED") and
-*"ЗВІР ПРОКИНУВСЯ"* ("THE BEAST HAS AWAKENED"). That's part of the project's
-character, so instead of simply deleting it, it now lives as a separate
-message set in `messages.py`, enabled with a flag:
+*"ЗВІР ПРОКИНУВСЯ"* ("THE BEAST HAS AWAKENED"). It is part of the project's
+character, so it stays as a separate message set in `messages.py`:
 
 ```bash
 python main.py --vibe gothic
 ```
 
-The pipeline logic is identical in both modes — only what gets printed to the
-console during the run changes.
+The flag changes only the console output and the plot titles.
 
-## Known limitations of the original approach
+## Known limitations
 
-- The Jaccard index is now computed for all author pairs (previously — only
-  the first two), but the `jaccard_analysis.png` plot still shows a single
-  pair for readability; the full table is in `jaccard_statistics.xlsx`.
-- `Word2Vec` is trained on the phrase corpus itself (not on the full texts),
-  which makes the vectors specific to a given run rather than transferable
-  between projects — a deliberate simplicity trade-off, not a bug.
+- `jaccard_analysis.png` shows only the first author pair.
+- `Word2Vec` is trained on the phrases extracted in the current run. That is
+  little data, so cosine similarity is approximate, and vectors from different
+  runs cannot be compared.
+- Verbal phrases also include the verb of a relative clause with the noun it
+  describes: «людина, яка читає» ("a person who reads") gives `читати людина`.
+  Nominal phrases include coordinated nouns, as in «мати і син» ("mother and
+  son").
+- Phrases with ten frequent words are dropped, among them «бути» (be), «мати»
+  (have), «робити» (do) and «говорити» (say). The full list is in `config.py`,
+  there is no flag for it.
 
 ## Testing
 
@@ -145,6 +153,5 @@ ruff check .
 ```
 
 The suite runs offline and does **not** need `uk_core_news_lg`: it builds
-spaCy `Doc` objects directly from parallel word/lemma/POS/head/dep lists, which
-is all `extract_phrases` ever reads. Plots are checked at smoke level only —
-that a non-empty PNG gets written — using the matplotlib `Agg` backend.
+spaCy `Doc` objects directly from word/lemma/POS/head/dep lists. For plots, the
+tests only check that a non-empty PNG is written.
