@@ -79,6 +79,30 @@ def test_full_run_writes_every_output(tmp_path, stub_spacy, capsys):
     assert sheets == ["verbal", "nominal", "adverbial", "predicative"]
 
 
+def test_single_author_type_group_skips_pca_and_finishes(tmp_path, monkeypatch, vocab, capsys):
+    samples = tmp_path / "Samples"
+    samples.mkdir()
+    (samples / "Автор.txt").write_text("текст", encoding="utf-8")
+    doc = Doc(
+        vocab,
+        words=["давній", "книга"],
+        lemmas=["давній", "книга"],
+        pos=["ADJ", "NOUN"],
+        heads=[1, 1],
+        deps=["amod", "ROOT"],
+    )
+    monkeypatch.setattr(spacy, "load", lambda _name: lambda _text: doc)
+    out = tmp_path / "results"
+
+    pipeline.run(AnalysisConfig(text_dir=samples, output_dir=out))
+
+    printed = capsys.readouterr().out
+    assert "Графік PCA пропущено" in printed
+    assert "- pca_analysis.png" not in printed
+    assert not (out / "pca_analysis.png").exists()
+    assert (out / "similarity_heatmap.png").exists()
+
+
 def test_run_raises_on_empty_corpus_before_gensim(tmp_path, monkeypatch, vocab, capsys):
     samples = tmp_path / "Samples"
     samples.mkdir()

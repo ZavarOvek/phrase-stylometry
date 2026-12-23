@@ -101,8 +101,13 @@ def run(config: AnalysisConfig) -> None:
     agg_df = aggregate_author_vectors(df)
 
     reporter.say("pca")
-    agg_df, pca = project_pca(agg_df, n_components=config.pca_components)
-    plot_pca(agg_df, pca, authors, config.output_dir / "pca_analysis.png", reporter)
+    # PCA cannot return more components than there are (author, type) groups.
+    pca_possible = len(agg_df) >= config.pca_components
+    if pca_possible:
+        agg_df, pca = project_pca(agg_df, n_components=config.pca_components)
+        plot_pca(agg_df, pca, authors, config.output_dir / "pca_analysis.png", reporter)
+    else:
+        reporter.say("pca_skipped", groups=len(agg_df))
 
     reporter.say("heatmap")
     plot_similarity_heatmap(agg_df, config.output_dir / "similarity_heatmap.png")
@@ -133,7 +138,7 @@ def run(config: AnalysisConfig) -> None:
         "phrases_by_type.xlsx",
         "uniqueness_analysis.png",
         f"top{config.top_n_phrases}_*.png",
-        "pca_analysis.png",
+        *(["pca_analysis.png"] if pca_possible else []),
         "similarity_heatmap.png",
         "frequency_distribution.png",
         "average_frequencies.png",

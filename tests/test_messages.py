@@ -14,7 +14,7 @@ import pytest
 
 from phrase_analysis.messages import CLEAN, GOTHIC, Reporter
 
-EXPECTED_KEY_COUNT = 23
+EXPECTED_KEY_COUNT = 24
 
 # Every placeholder used by either style, with a value of a usable type
 # (`jaccard_line` applies `:.3f` / `:.1f` format specs).
@@ -23,6 +23,7 @@ SAMPLE_VALUES: dict[str, object] = {
     "author_a": "Андрухович",
     "author_b": "Забужко",
     "count": 128,
+    "groups": 1,
     "jaccard": 0.5,
     "n": 10,
     "n_authors": 2,

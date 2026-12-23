@@ -16,6 +16,10 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   `ValueError`. `extract_phrases` no longer builds such phrases, and
   `filter_phrases` skips anything that doesn't split into two words.
 
+- A corpus with a single (author, phrase type) group crashed in PCA, which needs
+  at least two. The PCA plot is now skipped with a message and the rest of the
+  run finishes.
+
 ### Added
 - `EmptyCorpusError` (a `ValueError`): when `.txt` files exist but yield no
   phrases at all, the run stops right after loading with a message that lists
